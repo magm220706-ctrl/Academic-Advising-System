@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Manage Availability{% endblock %}
+{% block page_heading %}Manage Availability{% endblock %}
+{% block page_subheading %}Publish 30-minute advising windows. Overlapping times are automatically prevented.{% endblock %}
+
+{% block content %}
+<div class="dashboard-asymmetric">
+  <section class="glass-panel glass-panel--xl panel-card">
+    <div class="panel-header">
+      <h2 class="section-title">Publish 30-Minute Slot</h2>
+      <span class="badge badge--completed">30 min fixed</span>
+    </div>
+
+    <form method="post" action="{{ url_for('advisor.availability') }}" class="form-stack" data-loading-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label for="slot_date" class="field-label">Appointment Date</label>
+          <input
+            type="date"
+            id="slot_date"
+            name="slot_date"
+            class="input-control tabular"
+            min="{{ today_iso }}"
+            value="{{ selected_date }}"
+            required
+          >
+        </div>
+
+        <div class="field-group">
+          <label for="start_time" class="field-label">Starting Time ({{ timezone_name }})</label>
+          <input
+            type="time"
+            id="start_time"
+            name="start_time"
+            class="input-control tabular"
+            value="{{ selected_time }}"
+            required
+          >
+          <span class="field-hint">Ending time is automatically set to +30 minutes.</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Quick Time Presets</span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          {% for preset in time_presets %}
+            <button
+              type="button"
+              class="btn btn--glass btn--sm tabular"
+              data-time-preset="{{ preset.value }}"
+            >
+              {{ preset.label }}
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn--primary" data-loading-text="Publishing slot...">
+        {{ icon("calendar-plus") }}
+        <span>Publish Advising Slot</span>
+      </button>
+    </form>
+  </section>
+
+  <section class="glass-panel panel-card">
+    <div class="panel-header">
+      <div>
+        <h2 class="section-title">Published Future Slots</h2>
+        <p class="label-sm">Live availability across your upcoming calendar</p>
+      </div>
+      <span class="badge badge--available tabular">{{ published_slots|length }} total</span>
+    </div>
+
+    {% if published_slots %}
+      <div class="table-wrap" style="max-height:480px;overflow-y:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Time Window</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for slot in published_slots %}
+              <tr>
+                <td class="tabular" style="font-weight:600;white-space:nowrap;">{{ slot.date_display }}</td>
+                <td class="tabular" style="white-space:nowrap;">{{ slot.start_time_display }} – {{ slot.end_time_display }}</td>
+                <td>
+                  <span class="badge {{ 'badge--booked' if slot.is_booked else 'badge--available' }}">
+                    {{ slot.status_label }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state__icon">{{ icon("calendar") }}</div>
+        <div style="font-weight:600;">No future slots published yet</div>
+        <p class="label-sm">Use the form to publish your first 30-minute advising window.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const timeInput = document.getElementById("start_time");
+    document.querySelectorAll("[data-time-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (timeInput) {
+          timeInput.value = btn.getAttribute("data-time-preset");
+          timeInput.focus();
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

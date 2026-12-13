@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}My Appointments{% endblock %}
+{% block page_heading %}My Appointments{% endblock %}
+{% block page_subheading %}Review upcoming advising sessions, inspect past history, or cancel eligible bookings.{% endblock %}
+
+{% block content %}
+<section class="glass-panel glass-panel--xl panel-card" style="margin-bottom:22px;">
+  <div class="panel-header">
+    <div>
+      <h2 class="section-title">Upcoming Appointments</h2>
+      <p class="label-sm">Active bookings can be canceled any time before their scheduled start time.</p>
+    </div>
+    <a href="{{ url_for('student.book') }}" class="btn btn--primary btn--sm">
+      {{ icon("calendar-plus") }}
+      <span>Book New</span>
+    </a>
+  </div>
+
+  {% if upcoming %}
+    <div class="preview-list">
+      {% for appt in upcoming %}
+        <div class="appointment-row-card">
+          <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+            <div class="avatar" aria-hidden="true">
+              {{ appt.advisor_first_name[0] }}{{ appt.advisor_last_name[0] }}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:3px;min-width:0;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-weight:600;font-size:0.98rem;">{{ appt.advisor_name }}</span>
+                <span class="badge badge--booked">{{ appt.display_status }}</span>
+              </div>
+              <div class="text-secondary tabular" style="font-size:0.86rem;font-weight:500;">
+                {{ appt.date_display }} · {{ appt.start_time_display }} – {{ appt.end_time_display }} (30 min)
+              </div>
+              <div class="label-sm">{{ appt.meeting_reason }}</div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <a href="{{ url_for('student.confirmation', appointment_id=appt.appointment_id) }}" class="btn btn--glass btn--sm">Details</a>
+            {% if appt.can_cancel %}
+              <button
+                type="button"
+                class="btn btn--danger-soft btn--sm"
+                data-open-cancel-modal
+                data-cancel-url="{{ url_for('student.cancel', appointment_id=appt.appointment_id) }}"
+                data-cancel-summary="Advisor {{ appt.advisor_name }} · {{ appt.date_display }} ({{ appt.start_time_display }} – {{ appt.end_time_display }})"
+              >
+                Cancel
+              </button>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state__icon">{{ icon("calendar") }}</div>
+      <div style="font-weight:600;">No upcoming appointments</div>
+      <p class="label-sm">Reserve a 30-minute advising slot whenever you are ready.</p>
+      <a href="{{ url_for('student.book') }}" class="btn btn--primary btn--sm">Book Appointment</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="glass-panel panel-card">
+  <div class="panel-header">
+    <div>
+      <h2 class="section-title">Appointment History</h2>
+      <p class="label-sm">Past completed sessions and canceled appointment records are preserved for reference.</p>
+    </div>
+  </div>
+
+  {% if history %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Advisor</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Meeting Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in history %}
+            <tr>
+              <td style="font-weight:600;white-space:nowrap;">{{ appt.advisor_name }}</td>
+              <td class="tabular" style="white-space:nowrap;">{{ appt.date_display }}</td>
+              <td class="tabular" style="white-space:nowrap;">{{ appt.start_time_display }} – {{ appt.end_time_display }}</td>
+              <td>
+                <span class="badge {{ 'badge--canceled' if appt.booking_status == 'Canceled' else 'badge--completed' }}">
+                  {{ appt.display_status }}
+                </span>
+              </td>
+              <td>{{ appt.meeting_reason }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-state__icon">{{ icon("list") }}</div>
+      <div style="font-weight:600;">No past or canceled appointments yet</div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

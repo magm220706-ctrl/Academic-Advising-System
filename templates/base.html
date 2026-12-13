@@ -1,0 +1,212 @@
+{% from "partials/_icons.html" import advisio_logo, icon %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Advisio{% endblock %} · Academic Advising</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("advisio_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css', v='2.0.1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css', v='2.0.1') }}">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--blue"></div>
+    <div class="ambient-orb ambient-orb--lavender"></div>
+    <div class="ambient-orb ambient-orb--cyan"></div>
+  </div>
+
+  <!-- Toast Notification Region (offset below topbar actions) -->
+  <div class="toast-region" aria-live="polite" aria-atomic="true">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="toast glass-modal toast--{{ 'error' if category == 'error' else 'success' }}" data-toast role="status">
+            <span class="toast__icon">
+              {{ icon("alert-circle" if category == "error" else "check-circle") }}
+            </span>
+            <div class="toast__body">{{ message }}</div>
+            <button type="button" class="toast__close" data-toast-close aria-label="Dismiss notification">
+              {{ icon("x") }}
+            </button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  {% if current_user %}
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <div class="app-shell" id="app-shell">
+      <aside class="sidebar glass-nav" id="app-sidebar" aria-label="Primary navigation">
+        <div class="sidebar-top">
+          <div class="sidebar-brand-row">
+            <a href="{{ url_for('student.dashboard' if current_user.role == 'STUDENT' else 'advisor.dashboard') }}" class="brand-lockup">
+              {{ advisio_logo() }}
+              <div class="brand-text">
+                <div class="brand-name">Advisio</div>
+                <div class="brand-subtitle">Academic Advising</div>
+              </div>
+            </a>
+            <button
+              type="button"
+              class="sidebar-collapse-btn"
+              id="sidebar-collapse-btn"
+              aria-label="Collapse sidebar"
+              aria-expanded="true"
+              title="Toggle sidebar"
+            >
+              {{ icon("chevrons-left") }}
+            </button>
+          </div>
+
+          <div class="nav-section-label">
+            {{ "Student Portal" if current_user.role == "STUDENT" else "Advisor Portal" }}
+          </div>
+
+          <ul class="nav-list">
+            {% if current_user.role == "STUDENT" %}
+              <li>
+                <a href="{{ url_for('student.dashboard') }}" class="nav-link {{ 'is-active' if request.endpoint == 'student.dashboard' else '' }}" title="Dashboard">
+                  {{ icon("dashboard") }}
+                  <span class="nav-label">Dashboard</span>
+                </a>
+              </li>
+              <li>
+                <a href="{{ url_for('student.book') }}" class="nav-link {{ 'is-active' if request.endpoint == 'student.book' else '' }}" title="Book Appointment">
+                  {{ icon("calendar-plus") }}
+                  <span class="nav-label">Book Appointment</span>
+                </a>
+              </li>
+              <li>
+                <a href="{{ url_for('student.appointments') }}" class="nav-link {{ 'is-active' if request.endpoint in ['student.appointments', 'student.confirmation'] else '' }}" title="My Appointments">
+                  {{ icon("list") }}
+                  <span class="nav-label">My Appointments</span>
+                </a>
+              </li>
+            {% else %}
+              <li>
+                <a href="{{ url_for('advisor.dashboard') }}" class="nav-link {{ 'is-active' if request.endpoint == 'advisor.dashboard' else '' }}" title="Dashboard">
+                  {{ icon("dashboard") }}
+                  <span class="nav-label">Dashboard</span>
+                </a>
+              </li>
+              <li>
+                <a href="{{ url_for('advisor.availability') }}" class="nav-link {{ 'is-active' if request.endpoint == 'advisor.availability' else '' }}" title="Manage Availability">
+                  {{ icon("calendar-plus") }}
+                  <span class="nav-label">Manage Availability</span>
+                </a>
+              </li>
+              <li>
+                <a href="{{ url_for('advisor.appointments') }}" class="nav-link {{ 'is-active' if request.endpoint == 'advisor.appointments' else '' }}" title="Upcoming Appointments">
+                  {{ icon("list") }}
+                  <span class="nav-label">Upcoming Appointments</span>
+                </a>
+              </li>
+            {% endif %}
+          </ul>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="user-chip" title="{{ current_user.full_name }}">
+            <div class="avatar" aria-hidden="true">
+              {{ current_user.first_name[0] }}{{ current_user.last_name[0] }}
+            </div>
+            <div class="user-meta">
+              <div class="user-meta__name">{{ current_user.full_name }}</div>
+              <div class="user-meta__role">{{ "Student" if current_user.role == "STUDENT" else "Academic Advisor" }}</div>
+            </div>
+          </div>
+
+          <form action="{{ url_for('auth.logout') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn--glass btn--full btn--sm signout-btn" title="Sign Out">
+              {{ icon("log-out") }}
+              <span class="signout-label">Sign Out</span>
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div class="main-column">
+        <header class="topbar glass-panel">
+          <div class="topbar-left">
+            <button
+              type="button"
+              class="icon-btn mobile-menu-btn"
+              id="mobile-menu-btn"
+              aria-label="Open navigation menu"
+              aria-controls="app-sidebar"
+              aria-expanded="false"
+            >
+              {{ icon("menu") }}
+            </button>
+            <div>
+              <h1 class="page-title">{% block page_heading %}Advisio{% endblock %}</h1>
+              <p class="label-sm" style="margin-top:3px;">{% block page_subheading %}{% endblock %}</p>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <span class="tz-pill" title="All dates and times operate in America/Managua">
+              {{ icon("clock") }}
+              <span>{{ timezone_name }} · UTC-6</span>
+            </span>
+            <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">
+              <span data-icon-sun style="display:none;">{{ icon("sun") }}</span>
+              <span data-icon-moon>{{ icon("moon") }}</span>
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" class="page-enter">
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <main id="main-content" class="page-enter">
+      {% block guest_content %}{% endblock %}
+    </main>
+  {% endif %}
+
+  <!-- Cancellation Confirmation Modal -->
+  <div class="modal-backdrop" id="cancel-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+    <div class="modal-dialog glass-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <h2 class="section-title" id="cancel-modal-title">Cancel Advising Appointment</h2>
+        <button type="button" class="icon-btn" data-modal-close aria-label="Close dialog">
+          {{ icon("x") }}
+        </button>
+      </div>
+      <p class="text-secondary" style="margin-top:10px;font-size:0.93rem;">
+        Are you sure you want to cancel this session? Your cancellation will be recorded and the 30-minute time slot will reopen for other students.
+      </p>
+      <div class="glass-interactive" style="padding:12px 14px;margin-top:14px;font-size:0.86rem;font-weight:600;" id="cancel-modal-summary"></div>
+      <form id="cancel-modal-form" method="post" action="" data-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="modal-actions">
+          <button type="button" class="btn btn--glass" data-modal-close>Keep Appointment</button>
+          <button type="submit" class="btn btn--danger" data-loading-text="Canceling...">Confirm Cancellation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js', v='2.0.1') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

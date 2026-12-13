@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_heading %}{{ title }}{% endblock %}
+{% block page_subheading %}HTTP {{ code }}{% endblock %}
+
+{% block content %}
+<section class="glass-panel panel-card" style="max-width:620px;margin:20px auto;">
+  <div class="empty-state">
+    <div class="empty-state__icon">{{ icon("shield") }}</div>
+    <h2 class="section-title">{{ code }} · {{ title }}</h2>
+    <p class="text-secondary" style="font-size:0.92rem;max-width:440px;">{{ message }}</p>
+    <a href="{{ url_for('auth.index') }}" class="btn btn--primary" style="margin-top:6px;">Return to Portal</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block guest_content %}
+<div class="auth-viewport">
+  <section class="glass-panel glass-panel--xl panel-card" style="max-width:520px;width:100%;">
+    <div class="empty-state">
+      <div class="empty-state__icon">{{ icon("shield") }}</div>
+      <h1 class="section-title">{{ code }} · {{ title }}</h1>
+      <p class="text-secondary" style="font-size:0.92rem;">{{ message }}</p>
+      <a href="{{ url_for('auth.login') }}" class="btn btn--primary" style="margin-top:6px;">Go to Sign In</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% from "partials/_icons.html" import icon %}
+<div class="calendar-widget" data-calendar-widget data-events-id="{{ events_id }}" data-today="{{ today_iso }}"
+  data-mode="{{ mode|default('overview') }}">
+  <div class="calendar-header">
+    <div class="calendar-month-label" data-cal-month></div>
+    <div class="calendar-nav">
+      <button type="button" class="btn btn--glass btn--sm" data-cal-today>Today</button>
+      <button type="button" class="icon-btn" data-cal-prev aria-label="Previous month">
+        {{ icon("chevron-left") }}
+      </button>
+      <button type="button" class="icon-btn" data-cal-next aria-label="Next month">
+        {{ icon("chevron-right") }}
+      </button>
+    </div>
+  </div>
+
+  <div class="calendar-weekdays" data-cal-weekdays></div>
+  <div class="calendar-days" data-cal-days></div>
+
+  <div class="calendar-legend">
+    <span class="legend-item"><span class="cal-dot cal-dot--booked"></span>Booked</span>
+    <span class="legend-item"><span class="cal-dot cal-dot--available"></span>Open Slot</span>
+    {% if legend_mode == "advisor" %}
+    <span class="legend-item"><span class="cal-dot cal-dot--canceled"></span>Canceled</span>
+    {% endif %}
+  </div>
+
+  <div class="calendar-day-detail" data-cal-detail aria-live="polite"></div>
+</div>
+{% if calendar_events is defined %}
+<script id="{{ events_id }}" type="application/json">{{ calendar_events|tojson }}</script>
+{% endif %}

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Book Appointment{% endblock %}
+{% block page_heading %}Book an Appointment{% endblock %}
+{% block page_subheading %}Select an advisor, pick an available date and 30-minute time, and confirm your milestone topic.{% endblock %}
+
+{% block content %}
+<!-- 4-Step Booking Progression -->
+<nav class="glass-panel stepper" aria-label="Booking progression">
+  <div class="step-item is-done" data-step="1">
+    <span class="step-num tabular">01</span>
+    <span>Select Advisor</span>
+  </div>
+  <div class="step-item is-active" data-step="2">
+    <span class="step-num tabular">02</span>
+    <span>Select Date &amp; Time</span>
+  </div>
+  <div class="step-item" data-step="3">
+    <span class="step-num tabular">03</span>
+    <span>Meeting Details</span>
+  </div>
+  <div class="step-item" data-step="4">
+    <span class="step-num tabular">04</span>
+    <span>Review &amp; Confirm</span>
+  </div>
+</nav>
+
+<form method="post" action="{{ url_for('student.book') }}" class="booking-workspace" data-loading-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="slot_id" id="slot_id" value="{{ form_state.slot_id }}">
+  <input type="hidden" id="initial_selected_date" value="{{ form_state.date }}">
+
+  <div class="booking-main">
+    <!-- 01. Select Advisor -->
+    <section class="glass-panel panel-card form-stack">
+      <div class="panel-header" style="margin-bottom:0;">
+        <div>
+          <span class="label-sm" style="font-weight:600;color:var(--color-primary);">STEP 01</span>
+          <h2 class="section-title">Select Advisor</h2>
+        </div>
+        <span class="badge badge--available tabular" id="total-open-badge">{{ available_slots|length }} open slots</span>
+      </div>
+
+      <div class="field-group">
+        <label for="advisor_id" class="field-label">Academic Advisor</label>
+        <select id="advisor_id" name="advisor_id" class="input-control">
+          <option value="">All Academic Advisors</option>
+          {% for adv in advisors %}
+            <option value="{{ adv.advisor_id }}" {{ 'selected' if form_state.advisor_id|string == adv.advisor_id|string else '' }}>
+              {{ adv.first_name }} {{ adv.last_name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="advisor-pills" id="advisor-pills" role="group" aria-label="Quick advisor filter">
+        <button type="button" class="advisor-pill {{ 'is-selected' if not form_state.advisor_id else '' }}" data-advisor-pill="">
+          <div class="avatar" aria-hidden="true">All</div>
+          <div style="min-width:0;">
+            <div style="font-size:0.86rem;font-weight:600;">All Advisors</div>
+            <div style="font-size:0.74rem;opacity:0.8;" class="tabular" data-adv-count="">{{ available_slots|length }} open</div>
+          </div>
+        </button>
+        {% for adv in advisors %}
+          <button
+            type="button"
+            class="advisor-pill {{ 'is-selected' if form_state.advisor_id|string == adv.advisor_id|string else '' }}"
+            data-advisor-pill="{{ adv.advisor_id }}"
+          >
+            <div class="avatar" aria-hidden="true">{{ adv.first_name[0] }}{{ adv.last_name[0] }}</div>
+            <div style="min-width:0;">
+              <div style="font-size:0.86rem;font-weight:600;">{{ adv.first_name }} {{ adv.last_name }}</div>
+              <div style="font-size:0.74rem;opacity:0.8;" class="tabular" data-adv-count="{{ adv.advisor_id }}">0 open</div>
+            </div>
+          </button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 02. Calendly-Style Date & Time Selector -->
+    <section class="glass-panel panel-card form-stack">
+      <div>
+        <span class="label-sm" style="font-weight:600;color:var(--color-primary);">STEP 02</span>
+        <h2 class="section-title">Select Date &amp; Time</h2>
+        <p class="label-sm">Highlighted dates have open 30-minute advising slots in {{ timezone_name }}.</p>
+      </div>
+
+      <div class="calendly-split">
+        <div class="calendar-widget" id="booking-calendar">
+          <div class="calendar-header">
+            <div class="calendar-month-label" id="booking-cal-month"></div>
+            <div class="calendar-nav">
+              <button type="button" class="icon-btn" id="booking-cal-prev" aria-label="Previous month">
+                {{ icon("chevron-left") }}
+              </button>
+              <button type="button" class="icon-btn" id="booking-cal-next" aria-label="Next month">
+                {{ icon("chevron-right") }}
+              </button>
+            </div>
+          </div>
+          <div class="calendar-weekdays" id="booking-cal-weekdays"></div>
+          <div class="calendar-days" id="booking-cal-days"></div>
+        </div>
+
+        <div class="time-slots-col">
+          <div class="field-group">
+            <label for="slot_date_filter" class="field-label">Selected Date</label>
+            <select id="slot_date_filter" name="date" class="input-control">
+              <option value="">Choose an available date...</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label" id="slot-grid-label">Available 30-Minute Times</span>
+            <div id="slot-picker-grid" class="time-buttons-list" role="group" aria-labelledby="slot-grid-label"></div>
+
+            <div id="slot-picker-empty" class="empty-state" style="display:none;padding:24px 16px;">
+              <div class="empty-state__icon">{{ icon("calendar") }}</div>
+              <div style="font-weight:600;font-size:0.92rem;">No open slots on this date</div>
+              <p class="label-sm">Select another highlighted date on the calendar.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Meeting Details -->
+    <section class="glass-panel panel-card form-stack">
+      <div>
+        <span class="label-sm" style="font-weight:600;color:var(--color-primary);">STEP 03</span>
+        <h2 class="section-title">Meeting Details</h2>
+      </div>
+
+      <div class="field-group">
+        <label for="meeting_reason" class="field-label">Meeting Reason</label>
+        <textarea
+          id="meeting_reason"
+          name="meeting_reason"
+          class="input-control"
+          minlength="{{ reason_min }}"
+          maxlength="{{ reason_max }}"
+          placeholder="Example: Review Spring course registration plan and prerequisite requirements."
+          required
+        >{{ form_state.meeting_reason }}</textarea>
+        <div class="char-counter" id="reason-counter-wrap">
+          <span>Required: {{ reason_min }}–{{ reason_max }} characters (trimmed).</span>
+          <span id="reason-counter-text" class="tabular">0 / {{ reason_max }} characters</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 04. Sticky Review & Confirm Panel -->
+  <aside class="glass-panel glass-panel--xl panel-card form-stack" style="position:sticky;top:22px;">
+    <div>
+      <span class="label-sm" style="font-weight:600;color:var(--color-primary);">STEP 04</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;">
+        <h2 class="section-title">Appointment Summary</h2>
+        <span class="badge badge--completed">30 min</span>
+      </div>
+    </div>
+
+    <div class="next-appt-details" style="grid-template-columns:1fr;margin-bottom:4px;">
+      <div>
+        <div class="meta-label">Student</div>
+        <div class="meta-value">{{ current_user.full_name }}</div>
+      </div>
+      <div>
+        <div class="meta-label">Academic Advisor</div>
+        <div class="meta-value" id="review-advisor">Select a time slot</div>
+      </div>
+      <div>
+        <div class="meta-label">Date</div>
+        <div class="meta-value tabular" id="review-date">—</div>
+      </div>
+      <div>
+        <div class="meta-label">Time</div>
+        <div class="meta-value tabular" id="review-time">—</div>
+      </div>
+      <div>
+        <div class="meta-label">Duration</div>
+        <div class="meta-value">30 minutes</div>
+      </div>
+      <div>
+        <div class="meta-label">Meeting Reason</div>
+        <div class="meta-value" style="font-weight:500;font-size:0.88rem;word-break:break-word;" id="review-reason">
+          Enter your advising topic (5–250 characters)
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--full" data-loading-text="Confirming booking...">
+      {{ icon("check-circle") }}
+      <span>Confirm Booking</span>
+    </button>
+  </aside>
+</form>
+
+<script id="available-slots-data" type="application/json">{{ available_slots|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/booking.js', v='2.0.1') }}" defer></script>
+{% endblock %}

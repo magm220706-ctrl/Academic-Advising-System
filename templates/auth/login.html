@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import advisio_logo, icon %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block guest_content %}
+<div class="auth-viewport">
+  <div style="position:fixed;top:20px;right:24px;z-index:20;">
+    <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">
+      <span data-icon-sun style="display:none;">{{ icon("sun") }}</span>
+      <span data-icon-moon>{{ icon("moon") }}</span>
+    </button>
+  </div>
+
+  <div class="auth-composition">
+    <div class="glass-prism glass-prism--top" aria-hidden="true"></div>
+    <div class="glass-prism glass-prism--bottom" aria-hidden="true"></div>
+
+    <section class="glass-panel glass-panel--xl auth-card">
+      <div class="auth-brand-header">
+        {{ advisio_logo() }}
+        <div class="auth-brand-title">Advisio</div>
+        <h1 class="auth-headline">Your academic journey, simplified.</h1>
+        <p class="text-secondary" style="font-size:0.94rem;max-width:360px;">
+          Connect with your advisor and plan your next academic milestone.
+        </p>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.login') }}" class="form-stack" data-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="role" id="login-role-input" value="{{ selected_role }}">
+
+        <div class="field-group">
+          <span class="field-label">Sign in as</span>
+          <div class="role-tabs" role="tablist" aria-label="Select portal role">
+            <button
+              type="button"
+              role="tab"
+              class="role-tab {{ 'is-active' if selected_role == 'STUDENT' else '' }}"
+              data-role-tab="STUDENT"
+              aria-selected="{{ 'true' if selected_role == 'STUDENT' else 'false' }}"
+            >
+              Student
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="role-tab {{ 'is-active' if selected_role == 'ADVISOR' else '' }}"
+              data-role-tab="ADVISOR"
+              aria-selected="{{ 'true' if selected_role == 'ADVISOR' else 'false' }}"
+            >
+              Academic Advisor
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="demo-account-select" class="field-label">Select Account</label>
+          <select id="demo-account-select" class="input-control">
+            <option value="">Choose an account...</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="login-email" class="field-label">Institutional Email</label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            class="input-control"
+            value="{{ submitted_email }}"
+            placeholder="elena.vega@example.com"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--full" data-loading-text="Signing in...">
+          <span>Continue to Portal</span>
+          {{ icon("arrow-right") }}
+        </button>
+      </form>
+
+      <div style="text-align:center;">
+        <span class="auth-demo-pill">
+          {{ icon("shield") }}
+          <span>Demonstration mode · Fictional @example.com accounts</span>
+        </span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script id="demo-accounts-json" type="application/json">{{ demo_accounts|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const raw = document.getElementById("demo-accounts-json");
+    if (!raw) return;
+    const data = JSON.parse(raw.textContent || "{}");
+    const roleInput = document.getElementById("login-role-input");
+    const tabs = document.querySelectorAll("[data-role-tab]");
+    const selectEl = document.getElementById("demo-account-select");
+    const emailEl = document.getElementById("login-email");
+
+    function populateAccounts(role) {
+      const list = role === "ADVISOR" ? (data.advisors || []) : (data.students || []);
+      selectEl.innerHTML = '<option value="">Choose an account...</option>';
+      list.forEach(function (acc) {
+        const opt = document.createElement("option");
+        opt.value = acc.email;
+        opt.textContent = acc.first_name + " " + acc.last_name + " · " + acc.email;
+        selectEl.appendChild(opt);
+      });
+      if (emailEl.value && list.some(function (a) { return a.email === emailEl.value; })) {
+        selectEl.value = emailEl.value;
+      } else if (list.length > 0 && !emailEl.value) {
+        selectEl.value = list[0].email;
+        emailEl.value = list[0].email;
+      }
+    }
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        const role = tab.getAttribute("data-role-tab");
+        roleInput.value = role;
+        tabs.forEach(function (t) {
+          const active = t === tab;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        emailEl.value = "";
+        populateAccounts(role);
+      });
+    });
+
+    selectEl.addEventListener("change", function () {
+      if (selectEl.value) {
+        emailEl.value = selectEl.value;
+      }
+    });
+
+    populateAccounts(roleInput.value || "STUDENT");
+  });
+</script>
+{% endblock %}

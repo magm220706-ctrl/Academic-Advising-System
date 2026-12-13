@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Booking Confirmed{% endblock %}
+{% block page_heading %}Booking Confirmed{% endblock %}
+{% block page_subheading %}Your academic advising appointment has been reserved.{% endblock %}
+
+{% block content %}
+<section class="glass-panel glass-panel--xl panel-card" style="max-width:680px;margin:8px auto;">
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+    <div class="stat-icon stat-icon--green" style="width:48px;height:48px;">
+      {{ icon("check-circle") }}
+    </div>
+    <div>
+      <h2 class="section-title" style="font-size:1.3rem;">Your appointment is confirmed</h2>
+      <p class="label-sm">
+        Confirmation #{{ appointment.appointment_id }} · {{ timezone_name }} (UTC-6)
+      </p>
+    </div>
+  </div>
+
+  <div class="next-appt-details" style="margin-bottom:20px;">
+    <div>
+      <div class="meta-label">Academic Advisor</div>
+      <div class="meta-value">{{ appointment.advisor_name }}</div>
+    </div>
+    <div>
+      <div class="meta-label">Booking Status</div>
+      <div class="meta-value">
+        <span class="badge {{ 'badge--canceled' if appointment.booking_status == 'Canceled' else 'badge--booked' }}">
+          {{ appointment.booking_status }}
+        </span>
+      </div>
+    </div>
+    <div>
+      <div class="meta-label">Appointment Date</div>
+      <div class="meta-value tabular">{{ appointment.date_display }}</div>
+    </div>
+    <div>
+      <div class="meta-label">Time Window (30 minutes)</div>
+      <div class="meta-value tabular">{{ appointment.start_time_display }} – {{ appointment.end_time_display }}</div>
+    </div>
+    <div style="grid-column:1 / -1;">
+      <div class="meta-label">Meeting Reason</div>
+      <div class="meta-value" style="font-weight:500;">{{ appointment.meeting_reason }}</div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:10px;">
+    <a href="{{ url_for('student.appointments') }}" class="btn btn--primary">View My Appointments</a>
+    <a href="{{ url_for('student.book') }}" class="btn btn--glass">Book Another Session</a>
+    <a href="{{ url_for('student.dashboard') }}" class="btn btn--glass">Back to Dashboard</a>
+  </div>
+</section>
+{% endblock %}

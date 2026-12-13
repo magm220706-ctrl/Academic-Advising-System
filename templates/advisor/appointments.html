@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Upcoming Appointments{% endblock %}
+{% block page_heading %}Upcoming Appointments{% endblock %}
+{% block page_subheading %}Chronological schedule of your booked and canceled upcoming advising sessions.{% endblock %}
+
+{% block content %}
+<section class="glass-panel glass-panel--xl panel-card">
+  <form method="get" action="{{ url_for('advisor.appointments') }}" class="filter-bar">
+    <div class="field-group" style="min-width:190px;">
+      <label for="filter-date" class="field-label">Filter by Date</label>
+      <input
+        type="date"
+        id="filter-date"
+        name="date"
+        class="input-control tabular"
+        value="{{ date_filter }}"
+      >
+    </div>
+
+    <div class="field-group" style="min-width:180px;">
+      <label for="filter-status" class="field-label">Booking Status</label>
+      <select id="filter-status" name="status" class="input-control">
+        <option value="All" {{ 'selected' if status_filter == 'All' else '' }}>All</option>
+        <option value="Booked" {{ 'selected' if status_filter == 'Booked' else '' }}>Booked</option>
+        <option value="Canceled" {{ 'selected' if status_filter == 'Canceled' else '' }}>Canceled</option>
+      </select>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn--primary btn--sm">
+        {{ icon("filter") }}
+        <span>Apply Filters</span>
+      </button>
+      {% if date_filter or status_filter != 'All' %}
+        <a href="{{ url_for('advisor.appointments') }}" class="btn btn--glass btn--sm">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if appointments %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Date</th>
+            <th>Time Window</th>
+            <th>Status</th>
+            <th>Meeting Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in appointments %}
+            <tr>
+              <td style="white-space:nowrap;">
+                <div style="font-weight:600;">{{ appt.student_name }}</div>
+                <div class="label-sm" style="font-size:0.78rem;">{{ appt.student_email }}</div>
+              </td>
+              <td class="tabular" style="white-space:nowrap;">{{ appt.date_display }}</td>
+              <td class="tabular" style="white-space:nowrap;">{{ appt.start_time_display }} – {{ appt.end_time_display }}</td>
+              <td>
+                <span class="badge {{ 'badge--canceled' if appt.booking_status == 'Canceled' else 'badge--booked' }}">
+                  {{ appt.booking_status }}
+                </span>
+              </td>
+              <td>{{ appt.meeting_reason }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state" style="margin-top:14px;">
+      <div class="empty-state__icon">{{ icon("calendar") }}</div>
+      <div style="font-weight:600;">No upcoming appointments match your filters</div>
+      <p class="label-sm">Adjust the date or status filter, or publish more availability slots for students.</p>
+      <a href="{{ url_for('advisor.appointments') }}" class="btn btn--glass btn--sm">Show All Upcoming</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

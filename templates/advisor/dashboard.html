@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "partials/_icons.html" import icon %}
+
+{% block title %}Advisor Dashboard{% endblock %}
+{% block page_heading %}Welcome, {{ current_user.full_name }}{% endblock %}
+{% block page_subheading %}Monitor today's advising schedule, upcoming bookings, and open slots.{% endblock %}
+
+{% block content %}
+<section class="stats-strip" aria-label="Advisor statistics">
+  <div class="glass-panel stat-card">
+    <div>
+      <div class="label-sm">Upcoming Appointments</div>
+      <div class="stat-value" style="margin-top:6px;">{{ dashboard.upcoming_count }}</div>
+    </div>
+    <div class="stat-icon stat-icon--blue">{{ icon("calendar") }}</div>
+  </div>
+
+  <div class="glass-panel stat-card">
+    <div>
+      <div class="label-sm">Available Future Slots</div>
+      <div class="stat-value" style="margin-top:6px;">{{ dashboard.available_slots_count }}</div>
+    </div>
+    <div class="stat-icon stat-icon--green">{{ icon("clock") }}</div>
+  </div>
+
+  <div class="glass-panel stat-card">
+    <div>
+      <div class="label-sm">Canceled Appointments</div>
+      <div class="stat-value" style="margin-top:6px;">{{ dashboard.canceled_count }}</div>
+    </div>
+    <div class="stat-icon stat-icon--red">{{ icon("alert-circle") }}</div>
+  </div>
+</section>
+
+<section class="dashboard-asymmetric" style="margin-top:22px;">
+  <div class="dashboard-stack">
+    <!-- Today's Schedule -->
+    <article class="glass-panel glass-panel--xl panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Today's Schedule</h2>
+          <p class="label-sm tabular">{{ dashboard.today_iso }} · {{ timezone_name }}</p>
+        </div>
+        <a href="{{ url_for('advisor.availability') }}" class="btn btn--primary btn--sm">
+          {{ icon("calendar-plus") }}
+          <span>Publish Slot</span>
+        </a>
+      </div>
+
+      {% if dashboard.todays_schedule %}
+        <div class="timeline">
+          {% for appt in dashboard.todays_schedule %}
+            <div class="timeline-item">
+              <span class="timeline-node" aria-hidden="true"></span>
+              <div style="min-width:0;">
+                <div style="font-weight:600;font-size:0.96rem;">{{ appt.student_name }}</div>
+                <div class="label-sm tabular" style="margin-top:2px;">
+                  {{ appt.start_time_display }} – {{ appt.end_time_display }}
+                </div>
+                <div class="text-secondary" style="font-size:0.86rem;margin-top:4px;">{{ appt.meeting_reason }}</div>
+              </div>
+              <span class="badge badge--booked">{{ appt.booking_status }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:20px;">
+          <div style="font-weight:600;font-size:0.94rem;">No sessions scheduled for the rest of today</div>
+          <p class="label-sm">Your next upcoming appointments are listed below.</p>
+        </div>
+      {% endif %}
+    </article>
+
+    <!-- Next Three Upcoming Appointments Timeline -->
+    <article class="glass-panel panel-card">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Next Upcoming Appointments</h2>
+          <p class="label-sm">Chronological preview of your next three booked sessions</p>
+        </div>
+        <a href="{{ url_for('advisor.appointments') }}" class="btn btn--glass btn--sm">Full Schedule</a>
+      </div>
+
+      {% if dashboard.upcoming_preview %}
+        <div class="timeline">
+          {% for appt in dashboard.upcoming_preview %}
+            <div class="timeline-item">
+              <span class="timeline-node" aria-hidden="true"></span>
+              <div style="min-width:0;">
+                <div style="font-weight:600;font-size:0.95rem;">{{ appt.student_name }}</div>
+                <div class="label-sm tabular" style="margin-top:2px;">
+                  {{ appt.date_display }} · {{ appt.start_time_display }} – {{ appt.end_time_display }}
+                </div>
+                <div class="text-secondary" style="font-size:0.85rem;margin-top:4px;">{{ appt.meeting_reason }}</div>
+              </div>
+              <span class="badge badge--booked">{{ appt.booking_status }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:22px;">
+          <div class="empty-state__icon">{{ icon("calendar") }}</div>
+          <div style="font-weight:600;">No upcoming booked appointments yet</div>
+          <a href="{{ url_for('advisor.availability') }}" class="btn btn--glass btn--sm">Publish Availability</a>
+        </div>
+      {% endif %}
+    </article>
+  </div>
+
+  <!-- Calendar Overview -->
+  <article class="glass-panel panel-card">
+    <div class="panel-header">
+      <div>
+        <h2 class="section-title">Calendar Overview</h2>
+        <p class="label-sm">Booked sessions, cancellations, and open slots</p>
+      </div>
+    </div>
+    {% with events_id='advisor-calendar-events', today_iso=dashboard.today_iso, legend_mode='advisor', calendar_events=dashboard.calendar_events %}
+      {% include "partials/_calendar.html" %}
+    {% endwith %}
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/calendar.js', v='2.0.1') }}" defer></script>
+{% endblock %}
