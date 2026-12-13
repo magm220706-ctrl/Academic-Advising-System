@@ -16,37 +16,37 @@
 ## Prerequisites (Windows)
 
 - **Python 3.13** installed and available
-- Existing `.venv` virtual environment in the project root
-- Modern desktop or mobile web browser (Chrome, Edge, Firefox, or Safari)
+- Git for Windows or an extracted copy of the repository ZIP
+- A modern web browser
 
----
+## Installation (Windows PowerShell)
 
-## Installation Instructions (Windows PowerShell)
+For a fresh clone, run these commands from the parent folder. If you already downloaded the project, open PowerShell in the folder containing `app.py` and skip this first block.
 
-1. Open PowerShell in the project root (`Academic-Advising-System`).
-2. Activate the existing virtual environment:
-   ```powershell
-   .\.venv\Scripts\Activate.ps1
-   ```
-3. Verify or install pinned dependencies inside `.venv`:
-   ```powershell
-   pip install -r requirements.txt
-   ```
+```powershell
+git clone https://github.com/magm220706-ctrl/Academic-Advising-System.git
+Set-Location Academic-Advising-System
+```
 
----
+Create a local environment once and install dependencies. These commands use the environment directly, so activation is optional.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
 ## Database Initialization & Sample Data
 
 On first startup, `python app.py` automatically creates `instance/advisio.db` from `advisio/data/schema.sql` and seeds fictional sample data **only if the database has no users yet**. Restarting the application preserves all user-created slots, bookings, and cancellations.
 
-To initialize or explicitly reset the demonstration database from the command line:
+The commands below are optional. **Warning:** `--reset` deletes existing local demo data, including your bookings. Skip it during normal setup.
 
 ```powershell
 # Initialize database if empty (safe: preserves existing user data)
-python -m advisio.data.seed
+.\.venv\Scripts\python.exe -m advisio.data.seed
 
 # Explicitly reset and re-seed fresh relative-date sample data
-python -m advisio.data.seed --reset
+.\.venv\Scripts\python.exe -m advisio.data.seed --reset
 ```
 
 The sample dataset creates:
@@ -77,23 +77,27 @@ Sign in at `/login` by choosing **Student** or **Academic Advisor** and selectin
 
 ## Running the Application
 
-With `.venv` activated:
+From the project root, run the following command and keep the terminal open.
 
 ```powershell
-python app.py
+.\.venv\Scripts\python.exe app.py
 ```
 
-Then open **http://127.0.0.1:5000** in your browser.
+Open http://127.0.0.1:5000/login and stop the server with Ctrl+C when finished.
 
----
+If port 5000 is occupied, use this alternative and open http://127.0.0.1:5050/login instead.
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app run --port 5050
+```
 
 ## Reproducing UC-01: Book Appointment
 
 1. Navigate to **http://127.0.0.1:5000/login**, keep the **Student** role active, select `elena.vega@example.com`, and click **Continue to Portal**.
-2. From the Student Dashboard, click **Book Appointment** in the sidebar (or **Book** on the quick-action card).
-3. Filter optionally by **Academic Advisor** and **Available Date**, then click an available **30-minute time slot** pill.
+2. From the Student Dashboard, click **Book Appointment** in the sidebar.
+3. Select an advisor, choose a highlighted date on the calendar, and select an available 30-minute slot.
 4. Enter a **Meeting Reason** between 5 and 250 trimmed characters (for example: `Review Spring 2027 course plan and capstone prerequisites.`).
-5. Inspect the live **Appointment Review** summary card and click **Confirm Booking**.
+5. Inspect the live **Appointment Summary** summary card and click **Confirm Booking**.
 6. Verify the **Booking Confirmation** screen displays the advisor name, date, 30-minute start/end time, and `Booked` status.
 7. Navigate to **My Appointments** to view the new session or test the **Cancel** confirmation modal, which reopens the slot for booking.
 
@@ -152,8 +156,8 @@ All tests use Python's standard `unittest` framework and execute against isolate
 
 ## AI Disclosure
 
-*(To be completed by the student after personally reviewing, running, and testing the codebase.)*
+I used Google Antigravity to help build the Flask routes, SQLite schema, booking and cancellation logic, Jinja templates, CSS, JavaScript, and automated tests. I used ChatGPT to help organize requirements, prepare prompts, troubleshoot the interface, and draft documentation.
 
-- **Tools Used**: _[Specify AI tools used]_
-- **Scope of AI Assistance**: _[Describe what was generated vs. manually reviewed/edited]_
-- **Verification Performed**: _[Document tests and manual walkthroughs you personally verified]_
+After the redesign, I noticed that the calendar and clock icons filled entire dashboard cards. I asked Antigravity to set explicit SVG dimensions and scope the CSS rules to each component. The first refresh still showed an older heading. I started a fresh Flask instance on port 5050 and inspected the student and advisor dashboards. The icons appeared at normal size and the three statistics cards aligned in one row.
+
+I used fictional accounts to check the workflow. I booked a session as Valeria Castro, verified it on Clara Mendez’s dashboard, canceled it, and confirmed that Mateo Solis could see the reopened slot. I also checked that entering “Hi” as the meeting reason triggered a validation message. I ran the 12 automated tests, including the check that one student could not cancel another student’s appointment. All 12 passed in my local run.
